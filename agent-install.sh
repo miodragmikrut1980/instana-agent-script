@@ -509,13 +509,13 @@ generate_yaml() {
 }
 
 # Dodaje senzore iz SENSORS_JSON (blok "sensors" iz profila/--config) u configuration.yaml.
-# Podrzano: ibmmq, mysql, mariadb, postgresql, mongodb, mssql (samo local lista), redis (isti izlaz kao agent-config-generator.html).
+# Podrzano: ibmmq, mysql, mariadb, postgresql, mongodb, mssql i db2 (samo local lista), redis (isti izlaz kao agent-config-generator.html).
 append_sensors_yaml() {
   local yaml_file="$1"
   [[ -n "${SENSORS_JSON:-}" && "${SENSORS_JSON}" != "{}" ]] || return 0
 
   local unsupported
-  unsupported=$(printf '%s' "$SENSORS_JSON" | jq -r 'keys - ["ibmmq","mysql","mariadb","postgresql","mongodb","mssql","redis"] | join(", ")')
+  unsupported=$(printf '%s' "$SENSORS_JSON" | jq -r 'keys - ["ibmmq","mysql","mariadb","postgresql","mongodb","mssql","db2","redis","oracle","ibmace"] | join(", ")')
   [[ -z "$unsupported" ]] || warn "Sensors not supported by installer (use agent-config-generator.html): ${unsupported}"
 
   printf '%s' "$SENSORS_JSON" | jq -r '
@@ -556,9 +556,38 @@ append_sensors_yaml() {
           | range(0; $f | length) as $i
           | (if $i == 0 then "    - " else "      " end) + $f[$i] ),
         "" ),
+    ( .db2 // empty
+      | "com.instana.plugin.db2:", "  local:",
+        ( .local[]?
+          | . as $o
+          | ([ ("instance","port","user","password","tabschema") as $k | select($o | has($k)) | "\($k): \($o[$k] | q)" ]
+             + (if ($o.databases // []) | length > 0 then ["databases:"] + [ $o.databases[] | "  - \(. | q)" ] else [] end)) as $f
+          | range(0; $f | length) as $i
+          | (if $i == 0 then "    - " else "      " end) + $f[$i] ),
+        "" ),
     ( .redis // empty
       | "com.instana.plugin.redis:",
-        "  password: \((.password // "") | q)", "" )
+        "  password: \((.password // "") | q)", "" ),
+    ( .oracle // empty
+      | "com.instana.plugin.oracledb:",
+        (if .user then "  user: \(.user | q)" else empty end),
+        "  password: \((.password // "") | q)",
+        (if .host then "  host: \(.host | q)" else empty end),
+        (if .port then "  port: \(.port | q)" else empty end),
+        (if .databaseSID then "  databaseSID: \(.databaseSID | q)" else empty end),
+        "" ),
+    ( .ibmace // empty
+      | . as $a
+      | "com.instana.plugin.ace:",
+        "  enabled: true",
+        "  poll_rate: 60",
+        "  NodesOrServers:",
+        ("    \(($a.node // "SampleNode") + "/" + ($a.server // "SampleServer") | q):"),
+        (if $a.host then "      host: \($a.host | q)" else empty end),
+        (if $a.restApiPort then "      restApiPort: \($a.restApiPort | q)" else empty end),
+        (if $a.aceUsername then "      aceUsername: \($a.aceUsername | q)" else empty end),
+        (if $a.acePassword then "      acePassword: \($a.acePassword | q)" else empty end),
+        "" )
   ' >> "$yaml_file"
 }
 

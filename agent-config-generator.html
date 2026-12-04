@@ -618,10 +618,59 @@ requirepass "&lt;password&gt;"
 # If it was renamed with rename-command, set config-command in configuration.yaml.</div>
       </div>
 
+      <div class="sensor-panel" id="panel-oracle">
+        <div class="sensor-panel-head">
+          <h4>Oracle DB <span>Auto-discovered when OracleDB process is running. JDBC driver required.</span></h4>
+          <div class="sensor-panel-actions">
+            <button type="button" class="btn-mini" data-preset="oracle">Use defaults</button>
+            <button type="button" class="btn-mini" data-toggle-sql="sql-oracle">Permissions to grant</button>
+          </div>
+        </div>
+        <div class="grid tight">
+          <div class="field"><label class="lbl" for="oracle_user">User</label><input type="text" class="code" id="oracle_user" placeholder="sys as sysdba"></div>
+          <div class="field"><label class="lbl" for="oracle_pass">Password</label>
+            <div class="secret-row"><input type="password" class="code" id="oracle_pass" autocomplete="off"><button type="button" data-show="oracle_pass">Show</button></div></div>
+          <div class="field"><label class="lbl" for="oracle_host">Host <small>optional</small></label><input type="text" class="code" id="oracle_host" placeholder="127.0.0.1">
+            <span class="help">Leave empty for local monitoring (auto-discovered from process).</span></div>
+          <div class="field"><label class="lbl" for="oracle_port">Port <small>optional</small></label><input type="text" class="code" id="oracle_port" placeholder="1521"></div>
+          <div class="field"><label class="lbl" for="oracle_sid">Database SID <small>optional</small></label><input type="text" class="code" id="oracle_sid" placeholder="orcl">
+            <span class="help">Leave empty to auto-discover from process. Either SID or Service Name.</span></div>
+        </div>
+        <div class="setup-snippet" id="sql-oracle"><span class="setup-snippet-title">Oracle setup SQL</span>-- Non-CDB / PDB:
+CREATE USER instana IDENTIFIED BY &lt;password&gt;;
+GRANT CREATE SESSION TO instana;
+GRANT SELECT ANY DICTIONARY TO instana;
+-- CDB (multitenant):
+CREATE USER c##instana IDENTIFIED BY &lt;password&gt; CONTAINER=ALL;
+GRANT CREATE SESSION TO c##instana CONTAINER=ALL;
+GRANT SELECT ANY DICTIONARY TO c##instana CONTAINER=ALL;
+-- Place ojdbc8.jar in /opt/instana/agent/etc/instana/plugins/</div>
+      </div>
+
       <div class="sensor-panel" id="panel-elasticsearch">
         <div class="sensor-panel-head"><h4>Elasticsearch <span>Auto-discovered on localhost:9200. OpenSearch is not supported.</span></h4></div>
         <div class="grid tight">
           <div class="field"><label class="lbl" for="es_poll">Poll rate (seconds)</label><input type="text" class="code" id="es_poll" value="1" placeholder="1"></div>
+        </div>
+      </div>
+
+      <div class="sensor-panel" id="panel-db2">
+        <div class="sensor-panel-head">
+          <h4>IBM Db2 <span>Local monitoring: instance, port, user and password go under local:.</span></h4>
+          <div class="sensor-panel-actions">
+            <button type="button" class="btn-mini" data-preset="db2">Use defaults</button>
+          </div>
+        </div>
+        <div class="grid tight">
+          <div class="field"><label class="lbl" for="db2_instance">Instance</label><input type="text" class="code" id="db2_instance" placeholder="db2inst1">
+            <span class="help">The Db2 instance owner name. On Windows it must be the owner of the instance.</span></div>
+          <div class="field"><label class="lbl" for="db2_port">Port</label><input type="text" class="code" id="db2_port" value="50000"></div>
+          <div class="field"><label class="lbl" for="db2_user">User</label><input type="text" class="code" id="db2_user" placeholder="db2inst1"></div>
+          <div class="field"><label class="lbl" for="db2_pass">Password</label>
+            <div class="secret-row"><input type="password" class="code" id="db2_pass" autocomplete="off"><button type="button" data-show="db2_pass">Show</button></div></div>
+          <div class="field"><label class="lbl" for="db2_dbs">Databases <span style="font-weight:400">optional</span></label><input type="text" class="code" id="db2_dbs" placeholder="database1, database2">
+            <span class="help">Comma separated. Leave empty to let the sensor use the databases it finds.</span></div>
+          <div class="field"><label class="lbl" for="db2_tabschema">Table schemas <span style="font-weight:400">optional</span></label><input type="text" class="code" id="db2_tabschema" placeholder="SYSTOOLS,SYSCAT"></div>
         </div>
       </div>
 
@@ -668,6 +717,30 @@ SET AUTHREC PROFILE('**') OBJTYPE(CLNTCONN) PRINCIPAL('&lt;user&gt;') AUTHADD(DS
 SET AUTHREC PROFILE('**') OBJTYPE(LISTENER) PRINCIPAL('&lt;user&gt;') AUTHADD(DSP)
 SET AUTHREC PROFILE('**') OBJTYPE(TOPIC) PRINCIPAL('&lt;user&gt;') AUTHADD(DSP)
 REFRESH SECURITY</div>
+      </div>
+
+      <div class="sensor-panel" id="panel-ibmace">
+        <div class="sensor-panel-head">
+          <h4>IBM ACE <span>Traditional ACE environment. Auto-discovers all integration servers on the host.</span></h4>
+          <div class="sensor-panel-actions">
+            <button type="button" class="btn-mini" data-toggle-sql="sql-ibmace">Enable statistics</button>
+          </div>
+        </div>
+        <div class="grid tight">
+          <div class="field"><label class="lbl" for="ace_node">Integration node name</label><input type="text" class="code" id="ace_node" placeholder="SampleNode">
+            <span class="help">The node name as shown in mqsilist. Used as the key under NodesOrServers.</span></div>
+          <div class="field"><label class="lbl" for="ace_server">Integration server name</label><input type="text" class="code" id="ace_server" placeholder="SampleServer"></div>
+          <div class="field"><label class="lbl" for="ace_host">Host <small>optional</small></label><input type="text" class="code" id="ace_host" placeholder="localhost">
+            <span class="help">Leave empty for local monitoring.</span></div>
+          <div class="field"><label class="lbl" for="ace_port">REST API port <small>optional</small></label><input type="text" class="code" id="ace_port" placeholder="4414"></div>
+          <div class="field"><label class="lbl" for="ace_user">ACE username <small>optional</small></label><input type="text" class="code" id="ace_user" placeholder="viewer"></div>
+          <div class="field"><label class="lbl" for="ace_pass">ACE password <small>optional</small></label>
+            <div class="secret-row"><input type="password" class="code" id="ace_pass" autocomplete="off"><button type="button" data-show="ace_pass">Show</button></div></div>
+        </div>
+        <div class="setup-snippet" id="sql-ibmace"><span class="setup-snippet-title">Enable flow statistics</span># Run on the ACE server to enable statistics collection:
+mqsichangeflowstats &lt;nodeName&gt; -e &lt;serverName&gt; -a -t basic -c active
+# Verify:
+mqsireportflowstats &lt;nodeName&gt; -e &lt;serverName&gt; -a</div>
       </div>
 
       <div class="sensor-panel" id="panel-kafka">
@@ -916,10 +989,10 @@ const SENSOR_INFO = {
   db2: {
     title: "IBM Db2",
     sub: "com.instana.plugin.db2",
-    what: "Monitors IBM Db2 buffer pools, tablespaces, locks, active connections and SQL performance.",
-    prereq: "Create a monitoring user with DATAACCESS and DBADM privileges. Requires Db2 JDBC driver in the agent classpath.",
-    autodiscovery: "Not auto-discovered — requires explicit JDBC URL.",
-    bestpractice: "Place the Db2 JDBC driver (db2jcc4.jar) in /opt/instana/agent/etc/instana/plugins.",
+    what: "Monitors IBM Db2 buffer pools, tablespaces, locks, active connections and SQL performance. Local monitoring: instance, port, user and password go under local: (per the Instana documentation).",
+    prereq: "A Db2 user that the sensor can log in with. For local monitoring the instance and user fields are required.",
+    autodiscovery: "Configure instance and user in configuration.yaml so the sensor creates a distinct entity per instance.",
+    bestpractice: "Optional fields: databases (list), tabschema, poll_rate. Custom metrics (metrics: block) are a public preview and are not generated here.",
     doc: "https://www.ibm.com/docs/en/instana-observability/current?topic=technologies-monitoring-db2"
   },
   mssql: {
@@ -1261,9 +1334,14 @@ function generateYAML() {
   }
   if(sensors.includes("db2")){
     c("com.instana.plugin.db2:");
-    c("  jdbcUrl: 'jdbc:db2://localhost:50000/SAMPLE'");
-    c("  user: 'instana'");
-    c("  password: 'changeme'");
+    c("  local:");
+    c("    - instance: "+sq(val("db2_instance")||"db2inst1"));
+    c("      port: "+sq(val("db2_port")||"50000"));
+    c("      user: "+sq(val("db2_user")||val("db2_instance")||"db2inst1"));
+    c("      password: "+sq(val("db2_pass")||"changeme"));
+    if(val("db2_tabschema")) c("      tabschema: "+sq(val("db2_tabschema")));
+    const dbs = val("db2_dbs").split(",").map(x=>x.trim()).filter(Boolean);
+    if(dbs.length){ c("      databases:"); dbs.forEach(d=>c("        - "+sq(d))); }
     c("");
   }
   if(sensors.includes("mssql")){
@@ -1276,9 +1354,11 @@ function generateYAML() {
   }
   if(sensors.includes("oracle")){
     c("com.instana.plugin.oracledb:");
-    c("  password: 'changeme'");
-    c("  # user: 'sys as sysdba'  # default");
-    c("  # port: 1521              # default");
+    if(val("oracle_user")) c("  user: "+sq(val("oracle_user")));
+    c("  password: "+sq(val("oracle_pass")||""));
+    if(val("oracle_host")) c("  host: "+sq(val("oracle_host")));
+    if(val("oracle_port")) c("  port: "+sq(val("oracle_port")));
+    if(val("oracle_sid")) c("  databaseSID: "+sq(val("oracle_sid")));
     c("");
   }
   if(sensors.includes("couchbase")){
@@ -1303,9 +1383,18 @@ function generateYAML() {
     c("");
   }
   if(sensors.includes("ibmace")){
-    c("com.instana.plugin.ibmace:");
-    c("  # ACE is auto-discovered; enable statistics:");
-    c("  # mqsichangeflowstats defaultBroker -e <server> -a -t basic");
+    const aceNode = val("ace_node")||"SampleNode";
+    const aceServer = val("ace_server")||"SampleServer";
+    const aceKey = aceNode+"/"+aceServer;
+    c("com.instana.plugin.ace:");
+    c("  enabled: true");
+    c("  poll_rate: 60");
+    c("  NodesOrServers:");
+    c("    "+q(aceKey)+":");
+    if(val("ace_host")) c("      host: "+q(val("ace_host")));
+    if(val("ace_port")) c("      restApiPort: "+q(val("ace_port")));
+    if(val("ace_user")) c("      aceUsername: "+q(val("ace_user")));
+    if(val("ace_pass")) c("      acePassword: "+q(val("ace_pass")));
     c("");
   }
   if(sensors.includes("kafka")){
@@ -2369,10 +2458,10 @@ function generateLabScript(){
     "",
   ];
 
-  const labSensors = sensors.filter(s => ["ibmmq","mysql","mariadb","postgresql","mongodb","redis","mssql"].includes(s));
+  const labSensors = sensors.filter(s => ["ibmmq","mysql","mariadb","postgresql","mongodb","redis","mssql","db2"].includes(s));
   if(!labSensors.length){
     L.push("# No mockable database / messaging technologies currently selected.");
-    L.push("# Select technologies in 'Sensors & DBs' (IBM MQ, MySQL, PostgreSQL, MongoDB, Redis, MSSQL) to generate their mock containers.");
+    L.push("# Select technologies in 'Sensors & DBs' (IBM MQ, MySQL, PostgreSQL, MongoDB, Redis, MSSQL, Db2) to generate their mock containers.");
     return L.join("\n");
   }
 
@@ -2574,8 +2663,63 @@ function generateLabScript(){
     L.push("");
   }
 
+  // IBM Db2 (Community Edition)
+  if(sensors.includes("db2")){
+    const inst = val("db2_instance") || "db2inst1";
+    const p = val("db2_pass") || "Db2Pass123";
+    const port = val("db2_port") || "50000";
+    const dbn = (val("db2_dbs").split(",")[0] || "").trim() || "TESTDB";
+    L.push('echo "==> Setting up IBM Db2 Community Edition (first start takes several minutes)..."');
+    L.push("sudo docker rm -f db2server 2>/dev/null || true");
+    L.push("mkdir -p \"$HOME/db2-data\"");
+    L.push("sudo docker run \\");
+    L.push("  --detach \\");
+    L.push("  --name db2server \\");
+    L.push("  --hostname db2server \\");
+    L.push("  --privileged=true \\");
+    L.push("  --restart=always \\");
+    L.push(`  --publish ${port}:50000 \\`);
+    L.push("  --env LICENSE=accept \\");
+    L.push(`  --env DB2INSTANCE=${sq(inst)} \\`);
+    L.push(`  --env DB2INST1_PASSWORD=${sq(p)} \\`);
+    L.push(`  --env DBNAME=${sq(dbn)} \\`);
+    L.push("  --env BLU=false \\");
+    L.push("  --env ENABLE_ORACLE_COMPATIBILITY=false \\");
+    L.push("  --env UPDATEAVAIL=NO \\");
+    L.push("  --env TO_CREATE_SAMPLEDB=false \\");
+    L.push("  --env REPODB=false \\");
+    L.push("  --env IS_OSXFS=false \\");
+    L.push("  --env PERSISTENT_HOME=true \\");
+    L.push("  --env HADR_ENABLED=false \\");
+    L.push('  --volume "$HOME/db2-data":/database \\');
+    L.push("  icr.io/db2_community/db2");
+    L.push("");
+    L.push('echo "Waiting for the database to be created..."');
+    L.push(`until sudo docker exec db2server su - ${sq(inst)} -c "db2 list db directory" 2>/dev/null | grep -qi ${sq(dbn)}; do sleep 10; done`);
+    L.push("");
+    L.push("# Check the buffer pool hit ratio SQL (no Instana agent needed):");
+    L.push("cat > /tmp/hit.sql <<'EOF'");
+    L.push("WITH BPMETRICS AS (");
+    L.push("  SELECT bp_name,");
+    L.push("         pool_data_l_reads + pool_temp_data_l_reads + pool_index_l_reads + pool_temp_index_l_reads + pool_xda_l_reads + pool_temp_xda_l_reads AS logical_reads,");
+    L.push("         pool_data_p_reads + pool_temp_data_p_reads + pool_index_p_reads + pool_temp_index_p_reads + pool_xda_p_reads + pool_temp_xda_p_reads AS physical_reads,");
+    L.push("         member");
+    L.push("  FROM TABLE(MON_GET_BUFFERPOOL('',-2)) AS METRICS)");
+    L.push("SELECT VARCHAR(bp_name,20) AS bp_name,");
+    L.push("       CASE WHEN logical_reads > 0");
+    L.push("            THEN DEC((1 - (FLOAT(physical_reads) / FLOAT(logical_reads))) * 100,5,2)");
+    L.push("            ELSE NULL END AS HIT_RATIO");
+    L.push("FROM BPMETRICS");
+    L.push("WHERE bp_name NOT LIKE 'IBMSYSTEMBP%';");
+    L.push("EOF");
+    L.push("sudo docker cp /tmp/hit.sql db2server:/tmp/hit.sql");
+    L.push(`sudo docker exec db2server su - ${sq(inst)} -c "db2 connect to ${dbn} && db2 -tvf /tmp/hit.sql"`);
+    L.push("");
+  }
+
   L.push("# ── Cleanup Command (run when done testing) ─────────────────");
-  L.push("# sudo docker rm -f mq-test mysql-test mariadb-test postgres-test mongo-test redis-test mssql-test 2>/dev/null || true");
+  L.push("# sudo docker rm -f mq-test mysql-test mariadb-test postgres-test mongo-test redis-test mssql-test db2server 2>/dev/null || true");
+  L.push("# rm -rf \"$HOME/db2-data\" /tmp/hit.sql");
   return L.join("\n");
 }
 
@@ -2796,6 +2940,29 @@ function exportJsonConfig() {
   if(selSensors.includes("redis") && val("redis_pass")){
     sensors.redis = { password: val("redis_pass") };
   }
+  if(selSensors.includes("db2")){
+    const d = { instance: val("db2_instance")||"db2inst1", port: val("db2_port")||"50000", user: val("db2_user")||val("db2_instance")||"db2inst1", password: val("db2_pass") };
+    if(val("db2_tabschema")) d.tabschema = val("db2_tabschema");
+    const dbs = val("db2_dbs").split(",").map(x=>x.trim()).filter(Boolean);
+    if(dbs.length) d.databases = dbs;
+    sensors.db2 = { local: [d] };
+  }
+  if(selSensors.includes("oracle") && val("oracle_pass")){
+    const o = { password: val("oracle_pass") };
+    if(val("oracle_user")) o.user = val("oracle_user");
+    if(val("oracle_host")) o.host = val("oracle_host");
+    if(val("oracle_port")) o.port = val("oracle_port");
+    if(val("oracle_sid")) o.databaseSID = val("oracle_sid");
+    sensors.oracle = o;
+  }
+  if(selSensors.includes("ibmace")){
+    const a = { node: val("ace_node")||"SampleNode", server: val("ace_server")||"SampleServer" };
+    if(val("ace_host")) a.host = val("ace_host");
+    if(val("ace_port")) a.restApiPort = val("ace_port");
+    if(val("ace_user")) a.aceUsername = val("ace_user");
+    if(val("ace_pass")) a.acePassword = val("ace_pass");
+    sensors.ibmace = a;
+  }
   if(selSensors.includes("mssql")){
     sensors.mssql = { local: [{ instance: val("mssql_instance")||mssqlDefaultInstance(), port: val("mssql_port")||"1433", user: val("mssql_user"), password: val("mssql_pass") }] };
   }
@@ -2938,7 +3105,7 @@ function problems(){
   if (K8S.includes(tgt) && !val("CLUSTER_NAME")) p.err.push(["Kubernetes and OpenShift need a cluster name.", 1, "CLUSTER_NAME"]);
   if (proxyOn() && !val("PROXY_HOST")) p.warn.push(["Proxy is on but has no host, so it is ignored.", 4, "PROXY_HOST"]);
   const sel = checked("sensor");
-  const PW = {mysql:["mysql_pass","MySQL"], mariadb:["maria_pass","MariaDB"], postgresql:["pg_pass","PostgreSQL"], rabbitmq:["rmq_pass","RabbitMQ"], mssql:["mssql_pass","SQL Server"]};
+  const PW = {mysql:["mysql_pass","MySQL"], mariadb:["maria_pass","MariaDB"], postgresql:["pg_pass","PostgreSQL"], rabbitmq:["rmq_pass","RabbitMQ"], mssql:["mssql_pass","SQL Server"], db2:["db2_pass","Db2"]};
   const empty = sel.filter(s => PW[s] && !val(PW[s][0])).map(s => PW[s][1]);
   if (empty.length) p.warn.push([empty.join(", ") + ": no password, the YAML uses a placeholder.", 3, PW[sel.find(s => PW[s] && !val(PW[s][0]))][0]]);
   if (sel.includes("ibmmq") && !qmgrRows.some(r => r.name)) p.warn.push(["IBM MQ has no queue manager name; QM1 is used.", 3, null]);
@@ -3011,7 +3178,7 @@ function renderChecks(p){
 
 // ---------- Output ----------
 function secrets(){
-  const ids = ["AGENT_KEY_Q","DOWNLOAD_KEY","PROXY_PASS","mysql_pass","maria_pass","pg_pass","mongo_pass","redis_pass","mssql_pass","rmq_pass"];
+  const ids = ["AGENT_KEY_Q","DOWNLOAD_KEY","PROXY_PASS","mysql_pass","maria_pass","pg_pass","mongo_pass","redis_pass","mssql_pass","rmq_pass","db2_pass"];
   const s = ids.map(id => ($(id) ? $(id).value.trim() : "")).map((v, i) => i < 2 ? v.replace(/\s+/g, "") : v);
   qmgrRows.forEach(r => s.push(r.password || ""));
   return [...new Set(s.filter(v => v.length >= 3))].sort((a, b) => b.length - a.length);
@@ -3146,7 +3313,7 @@ async function copyText(text,label){
 
 
 // ---------- Output tabs: show only what applies ----------
-const LAB_SENSORS = ["ibmmq","mysql","mariadb","postgresql","mongodb","redis","mssql"];
+const LAB_SENSORS = ["ibmmq","mysql","mariadb","postgresql","mongodb","redis","mssql","db2"];
 function availableTabs(){
   const t = radio("TARGET");
   const hasYaml = _yaml.split("\n").some(l => l.trim() && !l.trim().startsWith("#"));
@@ -3195,6 +3362,8 @@ document.addEventListener("click", e => {
     else if(p==="postgresql"){ $("pg_user").value="instana"; $("pg_db").value="instana"; }
     else if(p==="mongodb"){ $("mongo_user").value="instana"; $("mongo_source").value="admin"; }
     else if(p==="mssql"){ $("mssql_instance").value=mssqlDefaultInstance(); $("mssql_port").value="1433"; $("mssql_user").value="instana"; }
+    else if(p==="db2"){ $("db2_instance").value="db2inst1"; $("db2_port").value="50000"; $("db2_user").value="db2inst1"; }
+    else if(p==="oracle"){ $("oracle_user").value="instana"; $("oracle_port").value="1521"; }
     else if(p==="ibmmq"){ qmgrRows=[{name:"QM1",channel:"DEV.APP.SVRCONN",port:"1414",username:"app"}]; renderQmgrs(); }
     update();
     toast(`Loaded defaults for ${p}`);
@@ -3295,6 +3464,16 @@ function applyJsonConfig(json) {
     $("mongo_pass").value = sensorsCfg.mongodb.password || "";
     $("mongo_source").value = sensorsCfg.mongodb.source || "";
   }
+  if (sensorsCfg.db2) {
+    tick("db2");
+    const d0 = (sensorsCfg.db2.local || [])[0] || {};
+    $("db2_instance").value = d0.instance || "";
+    $("db2_port").value = d0.port || "50000";
+    $("db2_user").value = d0.user || "";
+    $("db2_pass").value = d0.password || "";
+    $("db2_tabschema").value = d0.tabschema || "";
+    $("db2_dbs").value = (d0.databases || []).join(", ");
+  }
   if (sensorsCfg.mssql) {
     tick("mssql");
     const l0 = (sensorsCfg.mssql.local || [])[0] || {};
@@ -3311,6 +3490,23 @@ function applyJsonConfig(json) {
   if (sensorsCfg.redis) {
     tick("redis");
     $("redis_pass").value = sensorsCfg.redis.password || "";
+  }
+  if (sensorsCfg.oracle) {
+    tick("oracle");
+    $("oracle_pass").value = sensorsCfg.oracle.password || "";
+    if(sensorsCfg.oracle.user) $("oracle_user").value = sensorsCfg.oracle.user;
+    if(sensorsCfg.oracle.host) $("oracle_host").value = sensorsCfg.oracle.host;
+    if(sensorsCfg.oracle.port) $("oracle_port").value = sensorsCfg.oracle.port;
+    if(sensorsCfg.oracle.databaseSID) $("oracle_sid").value = sensorsCfg.oracle.databaseSID;
+  }
+  if (sensorsCfg.ibmace) {
+    tick("ibmace");
+    if(sensorsCfg.ibmace.node) $("ace_node").value = sensorsCfg.ibmace.node;
+    if(sensorsCfg.ibmace.server) $("ace_server").value = sensorsCfg.ibmace.server;
+    if(sensorsCfg.ibmace.host) $("ace_host").value = sensorsCfg.ibmace.host;
+    if(sensorsCfg.ibmace.restApiPort) $("ace_port").value = sensorsCfg.ibmace.restApiPort;
+    if(sensorsCfg.ibmace.aceUsername) $("ace_user").value = sensorsCfg.ibmace.aceUsername;
+    if(sensorsCfg.ibmace.acePassword) $("ace_pass").value = sensorsCfg.ibmace.acePassword;
   }
 
   update();

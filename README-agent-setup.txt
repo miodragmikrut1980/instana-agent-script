@@ -143,8 +143,10 @@ zatim kopira configuration.yaml (ako ima zone, tagova ili senzora), upise proxy 
 Backend.cfg (ako je zadat) i restartuje servis.
 
 Senzori iz "sensors" bloka: installer upisuje ibmmq, mysql, mariadb, postgresql,
-mongodb, mssql (samo "local" lista) i redis u configuration.yaml (isti izlaz kao HTML). Ostali senzori se
+mongodb, mssql i db2 (samo "local" lista) i redis u configuration.yaml (isti izlaz kao HTML). Ostali senzori se
 preskacu uz upozorenje; za njih koristi HTML konfigurator.
+db2: lokalno nadgledanje po dokumentaciji (instance, port, user, password; tabschema i databases su opcioni).
+Custom metrike (blok "metrics:", public preview) se NE generisu.
 mssql: na Linuxu ime instance mora biti "DEFAULT" (ne "MSSQLSERVER"), inace senzor biva uklonjen
 ("Sensor removed due to invalid or missing configuration"); na Windowsu je to MSSQLSERVER ili ime instance.
 Napomena: MariaDB se NE prepoznaje kao MySQL, ima poseban senzor "mariadb"
@@ -200,6 +202,7 @@ Jedan format za sve (profili, --config, izvoz iz --edit):
                        "postgresql": { "user", "password", "database" },
                        "mongodb":    { "user", "password", "source" },
                        "mssql":      { "local": [ { "instance", "user", "password", "port" } ] },
+                       "db2":        { "local": [ { "instance", "port", "user", "password", "tabschema", "databases": [..] } ] },
                        "redis":      { "password" } } }
 Cita ga: agent-install.sh (--config / --profile) i dugme "Load JSON config"
 u HTML-u (HTML ucitava sve navedene senzore). HTML jos prihvata i
@@ -249,6 +252,62 @@ Generise ZIP (ili .tar.gz) sa:
 
 Pre slanja proveri da u bundle-u nema kljuceva (npr. unzip -p <bundle> Backend.cfg).
 Posalji ga support timu uz broj tiketa.
+
+
+DEBUG LOGOVI AGENTA (prikupljanje za support)
+─────────────────────────────────────────────
+Support bundle nosi samo poslednjih 500 linija agent.log (nivo koji je tada podesen). Za analizu
+problema (senzor, konekcija, tracing) support obicno trazi DEBUG logove: podigni nivo,
+reprodukuj problem, spakuj ceo direktorijum sa logovima, pa vrati nivo na INFO.
+Agent loguje u /opt/instana/agent/data/log/agent.log (rotira se kad naraste).
+
+1) Cisti logove da u arhivi bude samo reprodukcija (opciono):
+     sudo systemctl stop instana-agent
+     sudo rm -rf /opt/instana/agent/data/log/*
+
+2) Podigni nivo na DEBUG u /opt/instana/agent/etc/org.ops4j.pax.logging.cfg:
+     log4j2.logger.instana.level=DEBUG
+   Linija ne sme imati razmak na kraju. Primer:
+     sudo sed -i.bak 's/^log4j2.logger.instana.level=INFO$/log4j2.logger.instana.level=DEBUG/' \
+       /opt/instana/agent/etc/org.ops4j.pax.logging.cfg
+   TRACE ne koristiti: pravi ogromnu kolicinu logova i moze usporiti agent.
+   Starije instalacije imaju liniju log4j.logger.com.instana=INFO, out, osgi:*
+   (menja se u DEBUG, samo ako vec imaju taj format).
+
+3) Pokreni agent (ako je stop-ovan u koraku 1; inace restart) i reprodukuj problem
+   (ostavi ~15 minuta):
+     sudo systemctl start instana-agent
+
+4) Spakuj logove:
+     cd /opt/instana/agent/data/log && sudo zip -r ~/instana_agent_debug_logs.zip .
+   Ova arhiva NIJE maskirana (support bundle maskira, ovo ne). Pre slanja proveri da
+   u njoj nema kljuceva ili lozinki, npr.:
+     unzip -p ~/instana_agent_debug_logs.zip | grep -ciE 'key|password' || true
+
+5) Vrati INFO (debug puni disk i usporava agent):
+     sudo mv /opt/instana/agent/etc/org.ops4j.pax.logging.cfg.bak \
+             /opt/instana/agent/etc/org.ops4j.pax.logging.cfg
+     sudo systemctl restart instana-agent
+
+Samo jedan senzor (ostali ostaju na INFO): u istom fajlu postavi
+     log4j2.logger.instana.name=<paket senzora>
+     log4j2.logger.instana.level=DEBUG
+Nazivi paketa senzora nisu javno dokumentovani, trazi ih od supporta (primer iz
+dokumentacije: com.instana.agent.ibminfosphere).
+
+Alternativa u UI-u: na stranici agenta dugme "Change log level" (INFO / DEBUG / TRACE),
+bez izmene fajla. Dokumentacija ("Managing host agents") opisuje samo to dugme i
+dijalog; putanja do stranice agenta nije potvrdjena.
+
+Kontejner / Kubernetes: nema agent.log fajla, agent loguje na konzolu:
+     docker logs <container-id>          kubectl logs -n instana-agent <pod>
+Za k8sensor debug (samo Helm): helm upgrade instana-agent --repo https://agents.instana.io/helm \
+  --namespace instana-agent --set agent.env.K8S_SENSOR_LOG_LEVEL=debug --reuse-values instana-agent
+Posle prikupljanja vrati na info.
+
+Izvor: Instana dokumentacija, "Configuring Instana host agents" (Agent logging, Log
+filtering for sensors), "Managing host agents" (Changing log level), "Monitoring
+Kubernetes" (Enabling debug logging for troubleshooting).
 
 
 DOKUMENTACIJA
